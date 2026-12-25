@@ -1,0 +1,5 @@
+version: '3'
+tasks:
+  play:
+    desc: Загрузить ПК с PekOS или своим диском в текстовой консоли
+    cmds: ['{{.PYTHON}} -B tools/standalone.py {{.CLI_ARGS}}']
