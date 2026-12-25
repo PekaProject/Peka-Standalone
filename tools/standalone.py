@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import firmware
-from project import ROOT
+from paths import ROOT
 
 
 def main():
