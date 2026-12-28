@@ -1,5 +1,8 @@
 -- Запуск готового образа. Содержимое serial отправляем в stdout
-local platform=dofile((arg[0]:match("^(.*[/\\])") or "./").."peka.lua")
+local dir=arg[0]:match("^(.*[/\\])") or "./"
+local host=dofile(dir.."host.lua")
+host.configureD2()
+local platform=dofile(dir.."peka.lua")
 local clock=require("standalone.clock")
 local path,max_frames,limit,mode,picture,keys,resource=...
 assert(path,"Укажите путь к образу D2IR")
@@ -7,17 +10,12 @@ max_frames=tonumber(max_frames) or 1
 limit=tonumber(limit) or 50000000
 assert(max_frames>=1 and max_frames%1==0 and limit>=1 and limit%1==0)
 
-local file=assert(io.open(path,"rb"))
-local binary=file:read(4194305)
-file:close()
+local binary=host.read(path,4194304)
 local image=platform.vm.prepare(binary,mode or "auto")
 local machine=platform.computer.new(image,{clock=clock.now})
 machine:keyboard(tonumber(keys) or 0)
 if resource then
-    local data=assert(io.open(resource,"rb"))
-    local bytes=data:read(67108865) or ""
-    data:close()
-    machine:attach(0,bytes)
+    machine:attach(0,host.read(resource,67108864))
 end
 local cpu=machine.cpu
 

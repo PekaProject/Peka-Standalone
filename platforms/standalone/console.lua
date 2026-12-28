@@ -1,11 +1,11 @@
 -- Консольный хост M1. При запуске монтируем диск с записью только в память
-local platform=dofile((arg[0]:match("^(.*[/\\])") or "./").."peka.lua")
+local dir=arg[0]:match("^(.*[/\\])") or "./"
+local host=dofile(dir.."host.lua")
+local platform=dofile(dir.."peka.lua")
 local screen=require("machine.console")
-local file=assert(io.open(assert(arg[1],"Укажите путь к загрузочному образу"),"rb"))
 local sectors=262144
-local data=file:read(sectors*512+1)
-file:close()
-assert(data and data:sub(1,4)=="D2B1","Нужен загрузочный диск D2B1")
+local data=host.read(assert(arg[1],"Укажите путь к загрузочному образу"),sectors*512)
+assert(data:sub(1,4)=="D2B1","Нужен загрузочный диск D2B1")
 local hdd=assert(platform.sectors.memory(data,sectors))
 local now=0
 local pc,pool=platform.boot({"d2_m1","d2_cpu100","d2_ram16",false,"d2_video",false,"d2_hdd","d2_fdd"},
