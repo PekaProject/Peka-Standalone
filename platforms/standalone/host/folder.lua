@@ -30,7 +30,7 @@ function Folder:commit(changes,charge)
     end
     local rc=self.io.commit()
     self.checked=nil
-    if rc<0 then return rc end
+    if rc<0 then self:cancel() return rc end
     local rev=self:scan(true)
     return rev<0 and rev or 0
 end

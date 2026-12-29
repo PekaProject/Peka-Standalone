@@ -160,6 +160,7 @@ void Audio::pauseInput() {
 
 int Audio::fetch(lua_State* L) {
     if (!microphone) return 0;
+    if (SDL_AudioStreamDevicePaused(microphone.get()) && !SDL_ResumeAudioStreamDevice(microphone.get())) return 0;
     char data[32768];
     int count = SDL_GetAudioStreamData(microphone.get(), data, sizeof data);
     if (count < 0) return 0;

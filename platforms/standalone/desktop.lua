@@ -76,9 +76,12 @@ end
 
 function display(id,second)
     local m=machines[id]
+    if second==m.second then return end
     m.pc.monitors={[0]={{w=1,h=1}},[1]=second and {{w=1,h=1}} or {}}
+    if not second then m.pc.focusOutput=0 end
     m.second=second
     m.frames[1]=nil
+    m.shape,m.sprite=nil,nil
 end
 
 function boot(id,host,parts,serial,bios,network,second,medium,snapshot)

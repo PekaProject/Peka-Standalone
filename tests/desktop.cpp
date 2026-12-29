@@ -1,4 +1,4 @@
-#include "computer.h"
+#include "manager.h"
 #include "../system/os/channel.h"
 #include <iostream>
 
@@ -119,6 +119,10 @@ static void network(Runtime& vm, Computer& pc, Computer& other) {
         assert(a.sockets[client]:write("ping")==4)
         local n,reply=b.sockets[fd]:read(4)
         assert(n==4 and reply=="ping")
+        local tx,rx=a:bind(1,"udp",1234),b:bind(2,"udp",1234)
+        assert(a.sockets[tx]:sendto(b.ip,1234,"lan")==3)
+        local size,msg=b.sockets[rx]:read(3)
+        assert(size==3 and msg=="lan")
         a:release(1)
         b:release(2)
         assert(a.world.bridge:request(a,1,20,0,"GET\0https://example.invalid/\0\0")>0)
@@ -148,6 +152,16 @@ static void run(const fs::path& root, bool online) {
     expect(locked, "Two writers accepted");
     pc.boot();
     waitFor(pc, vm, "return hosts[1].pc.inputMode==11 and hosts[1].pc.width==640");
+    {
+        Manager manager(true);
+        manager.draft = pc.profile.config;
+        manager.path = path;
+        for (auto page : {Page::Computers, Page::Hardware, Page::Devices, Page::Display, Page::New}) {
+            manager.show(page);
+            manager.render({{path, pc.profile.config, Card::Running}}, &pc);
+        }
+        std::cout << "Computer manager OK\n";
+    }
     devices(vm, pc, root);
     {
         Computer two(vm, 2, root / "Two.peka");
@@ -207,6 +221,7 @@ static void run(const fs::path& root, bool online) {
 }
 
 int main(int argc, char** argv) {
+    std::cout << std::unitbuf;
     int result = 1;
     try {
         check(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO));

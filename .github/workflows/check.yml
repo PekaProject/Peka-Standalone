@@ -80,3 +80,11 @@ jobs:
           set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
           vcpkg install curl:x64-windows-static openssl:x64-windows-static || exit /b 1
           python -B tools/peka.py tools/desktop.py package --reuse-media --check
+      - name: Save verified build for a day
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Peka-${{ matrix.os }}
+          path: dist/Peka-Standalone-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1

@@ -198,6 +198,7 @@ Screen* Computer::find(SDL_WindowID window) const {
 }
 
 void Computer::event(Screen& screen, const SDL_Event& event) {
+    if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) audio.pauseInput();
     if (started) screen.event(event);
     else if (event.type == SDL_EVENT_WINDOW_EXPOSED) screen.refresh();
     if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_TEXT_INPUT ||

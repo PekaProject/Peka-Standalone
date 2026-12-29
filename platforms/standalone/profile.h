@@ -28,6 +28,7 @@ struct Settings {
     int volume = 80;
     std::string floppy;
     uint32_t floppyCRC = 0;
+    static const std::vector<std::string>& choices(size_t slot);
     int ram() const;
     std::string cpu() const;
 };

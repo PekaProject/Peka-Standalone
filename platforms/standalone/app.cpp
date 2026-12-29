@@ -492,7 +492,11 @@ bool App::shortcut(Computer& pc, const SDL_KeyboardEvent& key) {
         return true;
     }
     if (!key.down) return false;
-    bool ctrlAlt = (key.mod & SDL_KMOD_CTRL) && (key.mod & SDL_KMOD_ALT);
+    bool ctrlAlt = (key.mod & SDL_KMOD_CTRL) && (key.mod & SDL_KMOD_ALT) && !(key.mod & SDL_KMOD_MODE);
+#ifdef _WIN32
+    // AltGr also sets Ctrl on Windows.
+    if (key.mod & SDL_KMOD_RALT) ctrlAlt = false;
+#endif
     if (key.scancode == SDL_SCANCODE_RETURN && (key.mod & SDL_KMOD_ALT)) {
         if (!key.repeat) screen(pc)->fullscreen();
         return true;

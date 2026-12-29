@@ -442,11 +442,6 @@ void Manager::hardware() {
     std::string empty = tr("Empty", "Свободно"), unit = tr(" MiB", " МиБ");
     const char* titles[] = {tr("Processor", "Процессор"), tr("Memory A", "Память A"), tr("Memory B", "Память B"),
         tr("Video", "Видео"), tr("Sound", "Звук"), tr("Disk", "Диск"), tr("Bay", "Отсек")};
-    static const std::vector<std::string> values[] = {
-        {"d2_cpu50", "d2_cpu100", "d2_cpu200", ""}, {"", "d2_ram8", "d2_ram16", "d2_ram32"},
-        {"", "d2_ram8", "d2_ram16", "d2_ram32"}, {"", "d2_video"}, {"", "d2_pcm", "d2_fm"},
-        {"", "d2_hd32", "d2_hdd"}, {"", "d2_fdd", "d2_bay32", "d2_bay128"}
-    };
     const std::vector<std::string> names[] = {
         {"D2-50", "D2-100", "D2-200", empty}, {empty, "8" + unit, "16" + unit, "32" + unit},
         {empty, "8" + unit, "16" + unit, "32" + unit}, {"M1 Video", "D2 Graphics"},
@@ -457,7 +452,7 @@ void Manager::hardware() {
         float y = 77 + i * 34;
         label(311, y + 13, titles[i], muted);
         auto& current = draft.parts[i + 1];
-        auto& ids = values[i];
+        auto& ids = Settings::choices(i + 1);
         auto item = std::find(ids.begin(), ids.end(), current);
         int index = item == ids.end() ? 0 : int(item - ids.begin());
         current = ids.at(choice(i, 436, y, 145, index, names[i]));

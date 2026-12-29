@@ -24,6 +24,15 @@ static uint32_t checksum(std::string_view data) {
     return uint32_t(mz_crc32(MZ_CRC32_INIT, reinterpret_cast<const unsigned char*>(data.data()), data.size()));
 }
 
+const std::vector<std::string>& Settings::choices(size_t slot) {
+    static const std::array<std::vector<std::string>, 8> ids{{
+        {"d2_m1"}, {"d2_cpu50", "d2_cpu100", "d2_cpu200", ""}, {"", "d2_ram8", "d2_ram16", "d2_ram32"},
+        {"", "d2_ram8", "d2_ram16", "d2_ram32"}, {"", "d2_video"}, {"", "d2_pcm", "d2_fm"},
+        {"", "d2_hd32", "d2_hdd"}, {"", "d2_fdd", "d2_bay32", "d2_bay128"}
+    }};
+    return ids.at(slot);
+}
+
 int Settings::ram() const {
     int total = 0;
     for (int i : {2, 3}) {
@@ -227,10 +236,18 @@ int Drive::fingerprint(lua_State* L) {
 }
 
 Settings Profile::inspect(const fs::path& folder) {
-    auto data = Json::parse(readBytes(folder / "machine.json", 16384)).get<Settings>();
+    auto json = Json::parse(readBytes(folder / "machine.json", 16384));
+    auto data = json.get<Settings>();
+    if (!json.at("parts").is_array() || json.at("parts").size() != data.parts.size())
+        throw std::runtime_error("Invalid hardware list");
+    for (size_t i = 0; i < data.parts.size(); ++i) {
+        const auto& ids = Settings::choices(i);
+        if (std::find(ids.begin(), ids.end(), data.parts[i]) == ids.end())
+            throw std::runtime_error("Invalid hardware in slot " + std::to_string(i));
+    }
     if (data.name.empty() || data.name.size() > 128 || data.name.find_first_of("\r\n\0", 0, 3) != std::string::npos ||
         data.floppy.size() > 255 || data.floppy.find_first_of("/\\\r\n\0", 0, 5) != std::string::npos ||
-        (!data.floppy.empty() && data.parts[7] != "d2_fdd") || data.parts[0] != "d2_m1" ||
+        (!data.floppy.empty() && data.parts[7] != "d2_fdd") ||
         data.serial <= 0 || data.serial > 65536 * 254 ||
         data.bios < 0 || data.bios > 3 || data.network < 0 || data.network > 2 ||
         data.volume < 0 || data.volume > 100)
@@ -238,8 +255,14 @@ Settings Profile::inspect(const fs::path& folder) {
     return data;
 }
 
+static fs::path lockPath(const fs::path& folder) {
+    if (!fs::is_regular_file(fs::symlink_status(folder / "machine.json")))
+        throw std::runtime_error("Missing machine.json in " + utf8(folder));
+    return folder / "machine.lock";
+}
+
 Profile::Profile(const fs::path& folder) :
-    lock(folder / "machine.lock"), path(folder), config(inspect(folder)) {
+    lock(lockPath(folder)), path(folder), config(inspect(folder)) {
     auto status = fs::symlink_status(folder / "disks");
     if (!fs::is_directory(status)) throw std::runtime_error("Missing disks directory");
 }
