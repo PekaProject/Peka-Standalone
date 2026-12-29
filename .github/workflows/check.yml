@@ -1,6 +1,13 @@
 name: Standalone
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        default: all
+        options: [all, windows-2022, ubuntu-24.04, macos-15]
 
 permissions:
   contents: read
@@ -45,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        os: ${{ fromJSON(inputs.platform == 'all' && '["ubuntu-24.04","windows-2022","macos-15"]' || format('["{0}"]', inputs.platform)) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -58,7 +65,10 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends ninja-build libssl-dev libcurl4-openssl-dev libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgl-dev
+          sudo apt-get install -y --no-install-recommends ninja-build libssl-dev libcurl4-openssl-dev \
+            libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+            libdecor-0-dev libegl-dev libgl-dev libdbus-1-dev libudev-dev
       - name: Unix build
         if: runner.os != 'Windows'
         run: python3 -B tools/peka.py tools/desktop.py package --reuse-media --check
@@ -68,5 +78,5 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
-          vcpkg install curl[core,schannel]:x64-windows-static openssl:x64-windows-static zlib:x64-windows-static || exit /b 1
+          vcpkg install curl:x64-windows-static openssl:x64-windows-static || exit /b 1
           python -B tools/peka.py tools/desktop.py package --reuse-media --check
