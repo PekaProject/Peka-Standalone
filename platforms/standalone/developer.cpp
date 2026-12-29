@@ -19,8 +19,8 @@ using namespace std::string_view_literals;
 static constexpr auto help = R"(Peka Developer Tools
   Peka run program.d2 [--resource [ID=]FILE] [--frames N]
   Peka boot [Test.peka | disk.img] [--shell | --install]
-  Peka exec "dir C:/" [--usb DIR]
-  Peka shell ["ver" "dir"] [--disk FILE]
+  Peka exec "COMMAND" [--usb DIR]
+  Peka shell ["COMMAND" ...] [--disk FILE]
   Peka debug [program.d2 | Test.peka | disk.img]
   Peka profile [IMAGE] [--frames N] [--warmup N] [--exact] [--top N]
   Peka ps | inspect [--pid N] | devices
@@ -33,8 +33,8 @@ static constexpr auto help = R"(Peka Developer Tools
   --headless                  Default for all commands above
   --profile DIR [--resume]    Boot a copy of a computer, optionally from sleep
   --write                     Explicitly work on the original --profile
-  --disk FILE | --install     Boot a D2B1 disk copy or the PekOS installer
-  --usb DIR                   Read-only folder in PekOS (up to two)
+  --disk FILE | --install     Boot a D2B1 disk copy or the bundled installer
+  --usb DIR                   Read-only guest folder (up to two)
   --mode auto|ref             D2 executor (default auto)
   --listing FILE              d2cc symbols (default program.lst for program.d2)
   --break ADDRESS             Stop before a function, file:line or functionID:PC
@@ -116,8 +116,10 @@ static Options parse(int argc, char** argv) {
             config.resume = true;
         else if (flag == "--install")
             config.install = true;
-        else if (flag == "--shell" || flag == "--shift")
+        else if (flag == "--shell" || flag == "--shift") {
             config.settings["shift"] = true;
+            if (flag == "--shift") config.settings["shellMask"] = 256;
+        }
         else if (flag == "--mode")
             config.settings["mode"] = next();
         else if (flag == "--trace")
@@ -233,7 +235,7 @@ static Options parse(int argc, char** argv) {
             else if (config.settings.value("shift", false))
                 opts.run["until"] = "prompt";
             else if (config.disk.empty() && config.profile.empty())
-                opts.run["until"] = "desktop";
+                opts.run["until"] = media().boot;
             else
                 opts.run["until"] = "ready";
         }

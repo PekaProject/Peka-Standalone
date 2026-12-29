@@ -18,14 +18,12 @@ local function identify(self,image)
         entry.checked=image
     end
     local label=self.labels[hash] or (entry and entry.name)
-    if not label and image.data:sub(17,21)=="D2AP\1" then
-        label=image.data:sub(25,80):match("^[^%z]+")
-    end
     return label,entry and entry.map,hash
 end
 
 local function start(platform,machines,output,id,r,program,attachments,host)
-    local dev=setmetatable({time=0,labels=r.labels,maps={},digests=setmetatable({},{__mode="k"}),
+    local dev=setmetatable({time=0,prompt=r.prompt or "",shellMask=r.shellMask or 0,
+        labels=r.labels,maps={},digests=setmetatable({},{__mode="k"}),
         state="paused",log={},length=0,total=0,limit=r.limit,timeout=r.timeout},Session)
     local function clock() return dev.time end
     local function rtc() return math.floor(dev.time)%86400 end
@@ -48,7 +46,7 @@ local function start(platform,machines,output,id,r,program,attachments,host)
     m.dev,dev.pc=dev,pc
     dev.audio=m.host.audio.advance
     dev.monitor=Monitor.new(pc,seconds,function(image) return identify(dev,image) end)
-    if r.shift then pc:keyboard(256) dev.shift=true end
+    if r.shift then pc:keyboard(dev.shellMask) dev.shift=true end
     if r.trace then dev.monitor:record(true) end
     return {state=dev.state}
 end

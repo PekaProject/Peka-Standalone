@@ -97,7 +97,14 @@ Session::Session(Launch config) : options(std::move(config)) {
     if (options.program.empty()) {
         auto folder = options.write ? options.profile : scratch.create();
         if (options.profile.empty()) {
-            Profile::create(folder, "Test", options.install, options.disk);
+            if (options.install) {
+                if (media().installer.empty()) throw std::runtime_error("No bundled installer");
+                Profile::create(folder, "Test", {}, media().installer);
+            } else {
+                auto image = options.disk.empty() ? media().disk : options.disk;
+                if (image.empty()) throw std::runtime_error("No bundled disk. Use --disk or --profile");
+                Profile::create(folder, "Test", image);
+            }
         } else if (!options.write) {
             Profile original(options.profile);
             original.checkpoint(folder, options.resume ? readBytes(original.snapshot(), 128 * MiB) : "");
@@ -110,7 +117,13 @@ Session::Session(Launch config) : options(std::move(config)) {
             throw std::runtime_error("Suspended machine: use --resume with --write or use a disposable copy");
         for (size_t i = 0; i < options.usb.size(); ++i) computer->plug(int(i), options.usb[i]);
     }
-    options.settings["labels"] = Json::parse(readBytes(resourcePath() / "images.json", MiB));
+    const bool bundled = computer && options.disk.empty();
+    options.settings["labels"] = Json::object();
+    if (bundled) {
+        if (!media().labels.empty()) options.settings["labels"] = Json::parse(readBytes(media().labels, MiB));
+        options.settings["prompt"] = media().prompt;
+        if (!options.settings.contains("shellMask")) options.settings["shellMask"] = media().shellMask;
+    }
     boot(options.resume, options.settings.value("shift", false));
 }
 

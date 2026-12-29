@@ -1,8 +1,6 @@
 """Build the native player and its boot media."""
 
 import argparse
-import hashlib
-import json
 import os
 from pathlib import Path
 import platform
@@ -13,7 +11,7 @@ import tempfile
 import zipfile
 
 import firmware
-import system
+import distribution
 from paths import BUILD, ROOT
 
 NATIVE = BUILD / "native"
@@ -24,43 +22,11 @@ BUNDLE = "Peka.app" if MAC else "Peka"
 BINARY = "Contents/MacOS/Peka" if MAC else "Peka.exe" if WINDOWS else "Peka"
 
 
-def media(symbols=False):
-    firmware.build()
-    compile_guest = system.guest_compiler()
-    images = {"bios": firmware.BIOS}
-    folder = BUILD / "symbols"
-    if symbols:
-        folder.mkdir(exist_ok=True)
-
-    def compile_program(name, *files, **options):
-        if symbols:
-            path = folder / (name + ".lst")
-            options["flags"] = (*options.get("flags", ()), "--listing", path)
-            options["force"] = True
-        image = compile_guest(name, *files, **options)
-        images[name] = image
-        return image
-
-    system.build(compile_program, demo=True)
-    index = {}
-    for name, path in images.items():
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        index[digest] = name
-        if symbols and name != "bios":
-            # PekOS adds the app descriptor to the data section after d2cc.
-            listing = folder / (name + ".lst")
-            with listing.open("r+b") as stream:
-                if stream.read(14) != b"# D2IR sha256 ":
-                    raise ValueError(f"Unknown listing format: {listing}")
-                stream.write(digest.encode("ascii"))
-    (BUILD / "images.json").write_text(json.dumps(index, sort_keys=True), encoding="utf-8")
-
-
 def cmake(*args):
     subprocess.run(["cmake", *args], cwd=ROOT, check=True)
 
 
-def build(test):
+def build(test, media):
     options = ["-DCMAKE_BUILD_TYPE=Release"]
     if MAC:
         options.append("-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0")
@@ -80,6 +46,8 @@ def build(test):
         stage = Path(directory)
         cmake("--install", NATIVE, "--config", "Release", "--prefix", stage)
         bundle = stage / BUNDLE
+        if media:
+            distribution.install(media, bundle / "Contents/Resources" if MAC else bundle)
         if MAC:
             subprocess.run(["codesign", "--force", "--sign", "-", bundle], check=True)
             subprocess.run(["codesign", "--verify", "--strict", bundle], check=True)
@@ -94,9 +62,10 @@ def build(test):
     return DIST / BUNDLE / BINARY
 
 
-def check(online):
+def check(online, default):
     cli = DIST / BUNDLE / ("Peka-cli.exe" if WINDOWS else BINARY)
-    subprocess.run([sys.executable, "-B", ROOT / "tests/developer.py", cli], check=True)
+    flags = ["--default"] if default else []
+    subprocess.run([sys.executable, "-B", ROOT / "tests/developer.py", cli, *flags], check=True)
     name = "peka_check.exe" if WINDOWS else "peka_check"
     binary = NATIVE / name
     if not binary.exists():
@@ -111,7 +80,7 @@ def check(online):
         shutil.copy2(firmware.KERNEL, root / "kernel.img")
         env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
         args = ["--online"] if online else []
-        subprocess.run([root / name, *args], cwd=root, env=env, check=True, timeout=120)
+        subprocess.run([root / name, *args, *flags], cwd=root, env=env, check=True, timeout=120)
 
 
 def package():
@@ -129,23 +98,32 @@ def package():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["media", "symbols", "build", "run", "check", "package"])
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("command", choices=["media", "build", "run", "check", "package"])
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--bare", action="store_true", help="Ship without a guest disk")
+    source.add_argument("--media", type=Path, help="Bundle a local distribution")
     parser.add_argument("--reuse-media", action="store_true", help="Use boot media built for this revision")
-    parser.add_argument("--online", action="store_true", help="Check PekOS and Dev on Pages")
+    parser.add_argument("--online", action="store_true", help="Check the default online catalog")
     parser.add_argument("--check", action="store_true", help="Check the packaged application")
     args, launch = parser.parse_known_args()
     if args.command != "run" and launch:
         parser.error(f"unexpected arguments: {launch}")
     test = args.command == "check" or args.check or args.online
+    default = not args.bare and args.media is None
+    if args.online and not default:
+        parser.error("--online requires the default distribution")
+    if args.media is not None and not args.media.is_dir():
+        parser.error("--media requires a directory")
+    media = distribution.fetch() if default else args.media
     if not args.reuse_media:
-        media(args.command == "symbols")
+        firmware.build()
         if test or args.command == "media":
             firmware.kernel()
-    if args.command not in ("media", "symbols"):
-        exe = build(test)
+    if args.command != "media":
+        exe = build(test, media)
         if test:
-            check(args.online)
+            check(args.online, default)
         if args.command == "run":
             if WINDOWS and launch[:1] == ["shell"]:
                 exe = exe.with_name("Peka-cli.exe")

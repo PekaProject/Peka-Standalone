@@ -56,14 +56,17 @@ App::App(const Options& options) : ru(options.ru), library(options.home.empty() 
             std::error_code ec;
             if (fs::exists(dir / "machine.json", ec)) { path = dir; break; }
         }
-        if (options.manage) {
+        if (options.manage || (path.empty() && media().disk.empty())) {
             show(Page::Computers, path);
             return;
         }
     }
     if (path.empty()) path = library.available(tr("Home", "Домашний"));
-    if (!fs::exists(path)) Profile::create(path, utf8(path.stem()), options.install, options.image);
-    else if (options.install || !options.image.empty()) throw std::runtime_error("Choose an unused profile for your new disk");
+    if (!fs::exists(path)) {
+        if (options.install && media().installer.empty()) throw std::runtime_error("No bundled installer");
+        if (options.install) Profile::create(path, utf8(path.stem()), {}, media().installer);
+        else Profile::create(path, utf8(path.stem()), options.image.empty() ? media().disk : options.image);
+    } else if (options.install || !options.image.empty()) throw std::runtime_error("Choose an unused profile for your new disk");
     try {
         start(fs::canonical(path));
         if (options.manage) show(Page::Computers, front);
@@ -178,7 +181,7 @@ void App::show(Page page, const fs::path& path) {
     } else if (page == Page::New) {
         ui.draft = {};
         ui.draft.name = utf8(library.available(tr("Computer", "Компьютер")).stem());
-        ui.source = 0;
+        ui.source = media().disk.empty() ? 1 : 0;
         ui.image.clear();
     } else {
         if (path.empty()) { show(Page::Computers, {}); return; }
@@ -362,7 +365,7 @@ void App::change(Computer& pc, Action op) {
         if (op == Action::Insert) { choose(op, path); break; }
         confirmChange(pc);
         if (op == Action::CreateFloppy) pc.insert("Blank.img", std::string(1440 * 1024, '\0'));
-        else pc.insert("PekOS", readBytes(resourcePath() / "os-boot.img", 16 * MiB));
+        else pc.insert(utf8(media().installer.filename()), readBytes(media().installer, 16 * MiB));
         break;
     case Action::Eject:
         if (config.floppy.empty()) return;
@@ -428,7 +431,8 @@ void App::action(Action op) {
     case Action::Create: {
         auto name = checkedName(manager->draft.name);
         auto folder = library.available(name);
-        Profile::create(folder, name, manager->source == 1, manager->source == 2 ? manager->image : fs::path{});
+        Profile::create(folder, name, manager->source == 0 ? media().disk :
+                                      manager->source == 2 ? manager->image : fs::path{});
         folder = fs::canonical(folder);
         library.visit(folder);
         start(folder);

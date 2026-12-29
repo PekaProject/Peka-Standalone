@@ -42,6 +42,8 @@ quit
 
 ## Приложение для PekOS
 
+Выполните команды из каталога исходников PekOS. Для компиляции используется SDK этой системы.
+
 ```sh
 mkdir build/usb
 task cc -- system/examples/os/hello.c --listing build/hello.lst -o build/usb/hello.d2
@@ -59,7 +61,7 @@ Peka --stdio --usb build/usb --listing build/hello.lst
 {"id":5,"cmd":"quit"}
 ```
 
-Для Lua положите `demo.lua` в ту же папку и выполните `Peka exec "lua S:/demo.lua" --usb build/usb`. Точки останова D2 будут работать в коде интерпретатора. Листинги самой PekOS собирает `task symbols` в `build/symbols`. Укажите `--listing` для каждого нужного файла. Отладчик сверяет SHA-256 загруженного образа. После оптимизации одной строке C могут соответствовать несколько команд или ни одной.
+Для Lua положите `demo.lua` в ту же папку и выполните `Peka exec "lua S:/demo.lua" --usb build/usb`. Точки останова D2 будут работать в коде интерпретатора. В PekOS выполните `task symbols` для сборки листингов в `build/symbols` и соответствующих дисков. В Standalone соберите приложение с этими дисками через `task build -- --media ../PekOS/build/media`. Укажите `--listing` для каждого нужного файла. Отладчик сверяет SHA-256 загруженного образа. После оптимизации одной строке C могут соответствовать несколько команд или ни одной.
 
 ## Память и производительность
 

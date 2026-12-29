@@ -4,6 +4,8 @@
 
 Run a [Peka Computer](https://github.com/PekaProject/Peka-Computer) in a window on macOS, Windows or Linux. The first boot takes you to the [PekOS](https://github.com/PekaProject/PekOS) desktop. Close the window and Peka saves your session.
 
+[Build the player](docs/BUILD.md) with your own system or no bundled disk. The standard package includes PekOS.
+
 Press **Ctrl+Alt+M** (or **⌘1** on Mac) to open Computers. Start another machine, change its hardware or boot your own [D2B1 disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md). Computers running together share a local network.
 
 ## From source

@@ -42,6 +42,8 @@ quit
 
 ## An application for PekOS
 
+Run these commands from the PekOS repository to use its SDK.
+
 ```sh
 mkdir build/usb
 task cc -- system/examples/os/hello.c --listing build/hello.lst -o build/usb/hello.d2
@@ -59,7 +61,7 @@ Send these lines to the last process. The breakpoint waits for the application, 
 {"id":5,"cmd":"quit"}
 ```
 
-For Lua, put `demo.lua` in the same folder and run `Peka exec "lua S:/demo.lua" --usb build/usb`. D2 breakpoints apply to the interpreter. For PekOS itself, `task symbols` produces listings in `build/symbols`. Pass `--listing` once per file. The debugger matches each listing to the SHA-256 of the loaded image. Optimized C can map several instructions to one line or omit a line entirely.
+For Lua, put `demo.lua` in the same folder and run `Peka exec "lua S:/demo.lua" --usb build/usb`. D2 breakpoints apply to the interpreter. In PekOS, `task symbols` produces `build/symbols` and matching disks. In Standalone run `task build -- --media ../PekOS/build/media` to use them. Pass `--listing` once per file. The debugger matches each listing to the SHA-256 of the loaded image. Optimized C can map several instructions to one line or omit a line entirely.
 
 ## Memory and performance
 

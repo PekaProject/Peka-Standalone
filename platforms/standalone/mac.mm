@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 
 #include "menu.h"
+#include "profile.h"
 
 @interface PekaCommands : NSObject
 - (void)perform:(NSMenuItem*)item;
@@ -91,7 +92,9 @@ void nativeMenu(bool ru) {
         add(view, ru ? @"Настройки экрана…" : @"Display Settings…", Action::Display);
 
         NSMenu* devices = group(ru ? @"Устройства" : @"Devices");
-        add(devices, ru ? @"Дискета PekOS" : @"PekOS Installer", Action::Installer);
+        if (!media().installer.empty())
+            add(devices, [NSString stringWithFormat:ru ? @"Установочная дискета: %s" : @"Installer: %s",
+                          media().name.c_str()], Action::Installer);
         add(devices, ru ? @"Чистая дискета" : @"Blank Floppy", Action::CreateFloppy);
         add(devices, ru ? @"Вставить образ…" : @"Insert Image…", Action::Insert);
         add(devices, ru ? @"Сохранить дискету…" : @"Save Floppy As…", Action::SaveFloppy);

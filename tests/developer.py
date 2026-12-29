@@ -60,5 +60,6 @@ def pekos(folder):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
         debugger(Path(work))
-        pekos(Path(work))
-    print("Standalone: D2 debugger, crash report and PekOS resume OK")
+        if "--default" in sys.argv:
+            pekos(Path(work))
+    print("Standalone: D2 debugger, crash report OK")

@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = {"D2": "core", "Peka-Computer": "computer", "PekOS": "system"}
+MODULES = {"D2": "core", "Peka-Computer": "computer"}
 
 
 def git(folder, *args):
@@ -100,8 +100,6 @@ def main():
         return
     paths = [ROOT / "tools", *(ROOT / name / "tools" for name in MODULES.values())]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTHONDONTWRITEBYTECODE="1")
-    if (ROOT / "system/sdk").is_dir():
-        env["D2_SDK_EXTENSIONS"] = os.pathsep.join(("computer/sdk", "system/sdk"))
     script, *args = sys.argv[1:]
     raise SystemExit(subprocess.call([sys.executable, "-B", ROOT / script, *args], env=env, cwd=ROOT))
 

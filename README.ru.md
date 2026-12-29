@@ -4,6 +4,8 @@
 
 Запустите [Peka Computer](https://github.com/PekaProject/Peka-Computer/blob/main/README.ru.md) в окне на macOS, Windows или Linux. При первом запуске откроется рабочий стол [PekOS](https://github.com/PekaProject/PekOS/blob/main/README.ru.md). При закрытии окна Peka сохранит сеанс.
 
+[Соберите приложение](docs/ru/BUILD.md) со своей системой или без неё. Готовая поставка включает PekOS.
+
 Нажмите **Ctrl+Alt+M** (на Mac ещё **⌘1**), чтобы открыть список компьютеров. Здесь можно включить второй ПК, заменить детали или загрузить [свой диск D2B1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/KERNEL.md). Запущенные вместе компьютеры видят друг друга в локальной сети.
 
 ## Запуск из исходников

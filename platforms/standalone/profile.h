@@ -13,6 +13,15 @@ fs::path resourcePath();
 fs::path preferencePath();
 void setIcon(SDL_Window* window);
 
+struct Media {
+    std::string name, title;
+    fs::path disk, installer, labels;
+    std::string prompt, boot = "ready";
+    int shellMask = 0;
+};
+
+const Media& media();
+
 struct Settings {
     std::string name;
     int serial = 0;
@@ -78,7 +87,7 @@ public:
     Settings config;
     explicit Profile(const fs::path& folder);
     static Settings inspect(const fs::path& folder);
-    static void create(const fs::path& folder, std::string name, bool install, const fs::path& image);
+    static void create(const fs::path& folder, std::string name, const fs::path& image = {}, const fs::path& floppy = {});
     void save(const Settings& data);
     void connect(lua_State* L);
     void detach();

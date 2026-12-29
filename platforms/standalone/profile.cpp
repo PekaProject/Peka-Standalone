@@ -272,11 +272,39 @@ static int serial() {
     return std::uniform_int_distribution<int>(1, 65536 * 254)(source);
 }
 
-void Profile::create(const fs::path& folder, std::string name, bool install, const fs::path& image) {
+const Media& media() {
+    static const auto bundled = [] {
+        Media m;
+        auto root = resourcePath() / "media";
+        if (!fs::exists(root / "manifest.json")) return m;
+        auto info = Json::parse(readBytes(root / "manifest.json", 65536));
+        auto file = [&](const char* key) {
+            auto path = pathOf(info.at(key).get<std::string>());
+            if (path.empty() || path != path.filename() || path == "." || path == ".." ||
+                fs::is_symlink(root / path) || !fs::is_regular_file(root / path))
+                throw std::runtime_error("Invalid media file: "s + key);
+            return root / path;
+        };
+        m.name = info.at("name");
+        auto version = info.value("version", "");
+        m.title = version.empty() ? m.name : m.name + " " + version;
+        m.disk = file("disk");
+        if (info.contains("installer")) m.installer = file("installer");
+        if (info.contains("labels")) m.labels = file("labels");
+        auto automation = info.value("automation", Json::object());
+        m.prompt = automation.value("prompt", "");
+        m.shellMask = automation.value("shellMask", 0);
+        m.boot = automation.value("boot", "ready");
+        return m;
+    }();
+    return bundled;
+}
+
+void Profile::create(const fs::path& folder, std::string name, const fs::path& image, const fs::path& floppy) {
     if (name.empty() || name.size() > 128) throw std::runtime_error("Invalid computer name");
     std::string data;
-    if (!install) {
-        data = readBytes(image.empty() ? resourcePath() / "pekos-hdd.img" : image, 128 * MiB);
+    if (!image.empty()) {
+        data = readBytes(image, 128 * MiB);
         if (data.size() % 512 != 0 || !data.starts_with("D2B1"))
             throw std::runtime_error("Expected a bootable D2B1 image");
     }
@@ -287,11 +315,11 @@ void Profile::create(const fs::path& folder, std::string name, bool install, con
         settings.name = std::move(name);
         settings.serial = serial();
         saveBytes(folder / "disks/HD128.img", data);
-        if (install) {
-            auto image = readBytes(resourcePath() / "os-boot.img", 16 * MiB);
-            saveBytes(folder / "disks/A.img", image);
-            settings.floppy = "PekOS";
-            settings.floppyCRC = checksum(image);
+        if (!floppy.empty()) {
+            auto contents = readBytes(floppy, 16 * MiB);
+            saveBytes(folder / "disks/A.img", contents);
+            settings.floppy = utf8(floppy.filename());
+            settings.floppyCRC = checksum(contents);
         }
         saveBytes(folder / "machine.json", Json(settings).dump(2));
     } catch (...) {

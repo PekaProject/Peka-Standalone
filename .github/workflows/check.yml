@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   media:
-    name: M1 and PekOS
+    name: Boot media
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -39,9 +39,7 @@ jobs:
           path: |
             build/kernel.img
             build/programs/bios.d2
-            build/images.json
-            build/os-boot.img
-            build/pekos-hdd.img
+            build/downloads/*.zip
           if-no-files-found: error
           retention-days: 1
 
@@ -70,6 +68,9 @@ jobs:
             libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
             libdecor-0-dev libegl-dev libgl-dev libdbus-1-dev libudev-dev
+      - name: Check without a bundled OS
+        if: runner.os == 'Linux'
+        run: python3 -B tools/peka.py tools/desktop.py check --reuse-media --bare
       - name: Unix build
         if: runner.os != 'Windows'
         run: python3 -B tools/peka.py tools/desktop.py package --reuse-media --check

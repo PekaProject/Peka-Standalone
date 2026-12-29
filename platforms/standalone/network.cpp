@@ -1,5 +1,6 @@
 #include "network.h"
 #include "profile.h"
+#include <nlohmann/json.hpp>
 
 struct Network::Request {
     std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle{curl_easy_init(), curl_easy_cleanup};
@@ -72,8 +73,17 @@ int Network::http(lua_State* L) {
     r.method = method;
     r.data = argument(L, 6);
     r.origin = url.substr(0, url.find_first_of("/?#", url.find("://") + 3));
-    bool official = (method == "GET" || method == "HEAD") &&
-        url.starts_with("https://pekaproject.github.io:443/PekOS/");
+    static const auto trusted = [] {
+        auto file = resourcePath() / "network.json";
+        if (!fs::exists(file)) return std::vector<std::string>{};
+        return nlohmann::json::parse(readBytes(file, 16384)).get<std::vector<std::string>>();
+    }();
+    bool official = false;
+    if ((method == "GET" || method == "HEAD") && url.find_first_of("%\\") == std::string::npos &&
+        url.find("/..") == std::string::npos) {
+        for (const auto& prefix : trusted)
+            if (url.starts_with(prefix)) official = true;
+    }
     auto permission = permissions.find(r.origin);
     if (!official && permission != permissions.end() && !permission->second) return fail(-13);
 

@@ -9,7 +9,7 @@ Open `Peka.app` on macOS, `Peka.exe` on Windows or `./Peka` on Linux. Keep the f
 Press **Ctrl+Alt+M** and choose **New**. Give the computer a name and pick a disk.
 
 - **PekOS** starts with a fresh copy of the desktop.
-- **Empty Disk** boots the installer in drive A. Eject the floppy when the installer asks, then restart.
+- **Empty Disk** leaves the hard drive and floppy drive empty. To install a system, insert the installer from the devices menu and restart the computer.
 - **Custom Image** copies a bootable [D2B1 disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md) of up to 128 MiB. Writes go to the copy.
 
 Right-click a computer to rename it, export it or open its folder. **Configure** lets you replace parts. Power off first to avoid interrupting a running program. Switching from HD128 to HD32 leaves the HD128 image in the computer folder. Switch back to use it again.

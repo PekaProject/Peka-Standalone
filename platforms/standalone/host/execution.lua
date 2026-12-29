@@ -21,8 +21,9 @@ local function terminal(pc)
     return out and (out.active=="text" or (pc.restored and not out.active and out.text and pc.inputMode<2))
 end
 
-local function prompt(pc)
-    return terminal(pc) and pc.textMode and E.screen(pc):match("%a:/[^\n]*>%s*$")
+local function prompt(d)
+    local pc=d.pc
+    return terminal(pc) and pc.textMode and (d.prompt=="" or E.screen(pc):sub(-#d.prompt)==d.prompt)
 end
 
 local function desktop(pc)
@@ -47,15 +48,17 @@ function E.status(d)
 end
 
 local conditions={halt=true,ready=true,desktop=true,prompt=true,terminal=true,sleep=true,frame=true,output=true}
-local function reached(pc,condition,event)
+local function reached(d,condition,event)
+    local pc=d.pc
     if condition==event then return true end
     if condition=="desktop" then return event=="frame" and desktop(pc) end
     if condition=="terminal" then return event=="sleep" and terminal(pc) end
-    if condition=="prompt" then return (event=="frame" or event=="sleep") and prompt(pc) end
+    if condition=="prompt" then return (event=="frame" or event=="sleep") and prompt(d) end
     if condition=="ready" then
         if pc.bios or not pc.frame then return false end
-        if event=="sleep" then return prompt(pc) end
-        return event=="frame" and (pc.inputMode~=1 or prompt(pc))
+        if d.prompt=="" then return event=="frame" or event=="sleep" end
+        if event=="sleep" then return prompt(d) end
+        return event=="frame" and (pc.inputMode~=1 or prompt(d))
     end
 end
 
@@ -73,10 +76,10 @@ local function onStart(d,cmd,request)
             "Expected one shell command shorter than 1024 bytes")
         if d.pc.bios then
             d.shift=true
-            d.pc:keyboard(256)
+            d.pc:keyboard(d.shellMask)
         else
-            assert(prompt(d.pc) or (request["until"]=="terminal" and terminal(d.pc) and d.pc.textMode),
-                "Boot PekOS with --shell first, or reset with shell enabled")
+            assert(prompt(d) or (request["until"]=="terminal" and terminal(d.pc) and d.pc.textMode),
+                "Boot with --shell first, or reset with shell enabled")
             d.pc:input(text.."\r")
             return d.pc.frames
         end
@@ -152,7 +155,7 @@ function E.run(d,r)
             lastScreen=pc.frames
             if E.screen(pc):find(r.contains,1,true) then return finish("match") end
         end
-        if d.shift and not pc.bios and (event=="frame" or event=="sleep") and prompt(pc) then
+        if d.shift and not pc.bios and (event=="frame" or event=="sleep") and prompt(d) then
             d.shift=nil
             pc:keyboard(0)
             if cmd=="exec" and not sent then
@@ -160,7 +163,7 @@ function E.run(d,r)
                 sent=pc.frames
             end
         end
-        if condition and not r.contains and reached(pc,condition,event) then
+        if condition and not r.contains and reached(d,condition,event) then
             if cmd~="exec" or (sent and sent<pc.frames and
                 (not pc.textQueue or pc.textQueue.first==pc.textQueue.last)) then
                 return finish(condition)

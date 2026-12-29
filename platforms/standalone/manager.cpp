@@ -411,12 +411,13 @@ void Manager::create() {
     ui::PopStyleColor();
     ui::PopStyleVar();
     label(23, 89, tr("Boot", "Загрузка"), muted, 13);
-    const char* names[] = {"PekOS", tr("Empty Disk", "Чистый диск"), tr("Custom Image", "Свой образ")};
-    const char* descriptions[] = {tr("Open the desktop right away", "Сразу открыть рабочий стол"),
-        tr("PekOS installer in drive A", "Установочная дискета PekOS в приводе"),
+    const char* names[] = {media().title.c_str(), tr("Empty Disk", "Чистый диск"), tr("Custom Image", "Свой образ")};
+    const char* descriptions[] = {tr("Preinstalled system", "Готовый системный диск"),
+        tr("No operating system", "Без операционной системы"),
         tr("Bootable D2B1 disk", "Загрузочный диск D2B1")};
-    for (int i = 0; i < 3; ++i) {
-        float y = 105 + i * 68;
+    int first = media().disk.empty() ? 1 : 0;
+    for (int i = first; i < 3; ++i) {
+        float y = 105 + (i - first) * 68;
         bool picked = hit("boot", 23, y, i == 2 ? 435 : 558, 63);
         if (picked) source = i;
         if (i == source || ui::IsItemHovered()) box(23, y, 558, 63, i == source ? selected : field, 9);
@@ -424,10 +425,10 @@ void Manager::create() {
         auto c = source == i ? accent : muted;
         draw->AddCircleFilled(p, 7.5f * scale, c);
         draw->AddCircleFilled(p, (i == source ? 2.5f : 6.5f) * scale, paper);
-        label(64, y + 23, names[i], ink, 14, true);
+        label(64, y + 23, names[i], ink, 14, true, 0, 375);
         label(64, y + 42, i == 2 && !image.empty() ? utf8(image.filename()) : descriptions[i], muted, 13, false, 0, 375);
     }
-    if (button(465, 257, 102, tr("Choose…", "Выбрать…"))) {
+    if (button(465, 257 - first * 68, 102, tr("Choose…", "Выбрать…"))) {
         source = 2;
         command(Action::SelectImage);
     }
@@ -476,7 +477,8 @@ void Manager::devices(Computer* pc) {
         if (button(505, 81, 76, tr("Eject", "Извлечь"), false, 26)) command(Action::Eject);
     } else if (button(473, 81, 108, tr("Insert…", "Вставить…"), false, 26)) ui::OpenPopup("disk");
     if (ui::BeginPopup("disk")) {
-        if (ui::MenuItem(tr("PekOS Installer", "Установочная PekOS"))) command(Action::Installer);
+        if (!media().installer.empty() && ui::MenuItem((tr("Installer: ", "Установочная дискета: ") + media().name).c_str()))
+            command(Action::Installer);
         if (ui::MenuItem(tr("Blank Floppy", "Чистая дискета"))) command(Action::CreateFloppy);
         if (ui::MenuItem(tr("Image File…", "Файл образа…"))) command(Action::Insert);
         ui::EndPopup();

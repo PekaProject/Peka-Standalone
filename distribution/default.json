@@ -1,0 +1,12 @@
+{
+  "url": "https://pekaproject.github.io/PekOS/pekos/PekOS-1.7.0.zip",
+  "sha256": "55bb966476884cbe7a5c41fea21dfcd34d78cbd85ad00a10a7a96063f086eade",
+  "notices": ["ASSETS.md", "LICENSE", "OFL-Unifont.txt", "README.md"],
+  "manifest": {
+    "name": "PekOS",
+    "version": "1.7.0",
+    "disk": "hdd.img",
+    "installer": "install.img",
+    "automation": {"prompt": ">", "shellMask": 256, "boot": "desktop"}
+  }
+}

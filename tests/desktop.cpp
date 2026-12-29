@@ -1,5 +1,4 @@
 #include "manager.h"
-#include "../system/os/channel.h"
 #include <iostream>
 
 static void expect(bool ok, const char* message) {
@@ -137,15 +136,10 @@ static void network(Runtime& vm, Computer& pc, Computer& other) {
     pc.apply(settings);
 }
 
-static void run(const fs::path& root, bool online) {
-    Runtime vm;
-    checkGuest(vm, R"(
-        local _,t=debug.getupvalue(power,1)
-        hosts=assert(t)
-    )");
+static void checkDefault(Runtime& vm, const fs::path& root, bool online) {
     auto path = root / pathOf("Домашний ПК.peka");
-    Profile::create(path, "One", false, {});
-    Profile::create(root / "Two.peka", "Two", true, {});
+    Profile::create(path, "One", media().disk);
+    Profile::create(root / "Two.peka", "Two", {}, media().installer);
     Computer pc(vm, 1, path);
     bool locked = false;
     try { Profile again(path); } catch (const std::runtime_error&) { locked = true; }
@@ -171,7 +165,7 @@ static void run(const fs::path& root, bool online) {
     }
     if (online) {
         auto* L = vm.begin("power");
-        push(L, PEK_PUBLIC_KEY);
+        push(L, "b9b0896e6bbd2be662e0c9c4c2fe5c6a5070194dfaae64b6969eede26ab02ed3");
         lua_setglobal(L, "expected");
         checkGuest(vm, R"(
             local n=hosts[1].pc.nic
@@ -207,8 +201,20 @@ static void run(const fs::path& root, bool online) {
     checkGuest(vm, "assert(hosts[1].pc.inputMode>=2 and not hosts[1].pc.bus.usb[1].folder)");
     terminal(vm, pc, online);
     pc.shutdown();
+}
+
+static void run(const fs::path& root, bool online, bool bundled) {
+    Runtime vm;
+    checkGuest(vm, R"(
+        local _,t=debug.getupvalue(power,1)
+        hosts=assert(t)
+    )");
+    auto blank = root / "Empty.peka";
+    Profile::create(blank, "Empty");
+    expect(!fs::exists(blank / "disks/A.img") && !fs::file_size(blank / "disks/HD128.img"), "Expected empty drives");
+    if (bundled) checkDefault(vm, root, online);
     auto image = root / "kernel.img";
-    Profile::create(root / "Custom.peka", "Custom", false, image);
+    Profile::create(root / "Custom.peka", "Custom", image);
     Computer custom(vm, 3, root / "Custom.peka");
     auto settings = custom.profile.config;
     settings.network = 0;
@@ -226,7 +232,8 @@ int main(int argc, char** argv) {
     try {
         check(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO));
         expect(curl_global_init(CURL_GLOBAL_DEFAULT) == CURLE_OK, "curl");
-        run(resourcePath(), argc > 1 && std::string_view(argv[1]) == "--online");
+        run(resourcePath(), argc > 1 && std::string_view(argv[1]) == "--online",
+            argc > 1 && std::string_view(argv[argc - 1]) == "--default");
         std::cout << "Peka Standalone OK\n";
         result = 0;
     } catch (const std::exception& e) {
