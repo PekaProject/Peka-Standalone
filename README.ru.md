@@ -2,13 +2,13 @@
 
 <p align="center"><a href="README.md">English</a> · Русский</p>
 
-Запустите [Peka Computer](https://github.com/PekaProject/Computer/blob/main/README.ru.md) в терминале. По умолчанию загружается [PekOS](https://github.com/PekaProject/PekOS/blob/main/README.ru.md). Можно подключить и диск со своей системой.
+Запустите [Peka Computer](https://github.com/PekaProject/Peka-Computer/blob/main/README.ru.md) в терминале. По умолчанию загружается [PekOS](https://github.com/PekaProject/PekOS/blob/main/README.ru.md). Можно подключить и диск со своей системой.
 
 ```sh
 task play
 ```
 
-Когда появится `C:/>`, введите `help`. При запуске можно сразу передать несколько команд или указать путь к [своему диску D2B1](https://github.com/PekaProject/Computer/blob/main/docs/ru/KERNEL.md).
+Когда появится `C:/>`, введите `help`. При запуске можно сразу передать несколько команд или указать путь к [своему диску D2B1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/KERNEL.md).
 
 ```sh
 task play -- "ver" "dir"

@@ -2,13 +2,13 @@
 
 <p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-Boot a [Peka Computer](https://github.com/PekaProject/Computer) in your terminal. Standalone starts [PekOS](https://github.com/PekaProject/PekOS) by default and can also boot a disk you made yourself.
+Boot a [Peka Computer](https://github.com/PekaProject/Peka-Computer) in your terminal. Standalone starts [PekOS](https://github.com/PekaProject/PekOS) by default and can also boot a disk you made yourself.
 
 ```sh
 task play
 ```
 
-At `C:/>`, type `help`. You can also pass commands on the command line or point the BIOS at a [D2B1 disk](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md).
+At `C:/>`, type `help`. You can also pass commands on the command line or point the BIOS at a [D2B1 disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md).
 
 ```sh
 task play -- "ver" "dir"
