@@ -413,11 +413,20 @@ void copyProfile(const fs::path& folder, Copy copy) {
 }
 
 void Profile::duplicate(const fs::path& folder, std::string name) const {
+    auto settings = config;
+    settings.serial = serial();
+    settings.name = std::move(name);
+    copy(folder, settings, {});
+}
+
+void Profile::checkpoint(const fs::path& folder, std::string_view state) const {
+    copy(folder, config, state);
+}
+
+void Profile::copy(const fs::path& folder, const Settings& settings, std::string_view state) const {
     copyProfile(folder, [&] {
-        auto settings = config;
-        settings.serial = serial();
-        settings.name = std::move(name);
         saveBytes(folder / "machine.json", Json(settings).dump(2));
+        if (!state.empty()) saveBytes(folder / "sleep.d2h", state);
         for (auto& [file, limit] : files) {
             if (file == "machine.json" || !fs::exists(path / file)) continue;
             fileOnly(path / file);

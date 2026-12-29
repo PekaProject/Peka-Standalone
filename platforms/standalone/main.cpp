@@ -1,4 +1,5 @@
 #include "app.h"
+#include "developer.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 
@@ -24,6 +25,7 @@ static Options parse(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     SDL_SetAppMetadata("Peka", PEKA_VERSION, "io.github.pekaproject.standalone");
+    if (dev::requested(argc, argv)) return dev::launch(argc, argv);
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     int result = 1;
     try {

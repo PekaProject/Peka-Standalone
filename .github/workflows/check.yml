@@ -39,6 +39,7 @@ jobs:
           path: |
             build/kernel.img
             build/programs/bios.d2
+            build/images.json
             build/os-boot.img
             build/pekos-hdd.img
           if-no-files-found: error

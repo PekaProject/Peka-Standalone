@@ -13,11 +13,23 @@ tasks:
   play:
     desc: Загрузить ПК и передать команды в терминал
     cmds:
-      - '{{.PYTHON}} -B tools/peka.py tools/standalone.py {{.CLI_ARGS}}'
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py run shell {{.CLI_ARGS}}'
   build:
     desc: Собрать приложение в dist
     cmds:
-      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py build'
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py build {{.CLI_ARGS}}'
+  symbols:
+    desc: Собрать образы с листингами PekOS в build/symbols
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py symbols'
+  cc:
+    desc: Собрать приложение для PekOS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py core/tools/toolchain.py cc {{.CLI_ARGS}}'
+  cc:bare:
+    desc: Собрать программу для M1 без ОС
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py core/tools/toolchain.py d2-cc -I computer/sdk -I computer/sdk/include {{.CLI_ARGS}}'
   media:
     desc: Собрать BIOS, диски PekOS и пример ядра D2B1
     cmds:

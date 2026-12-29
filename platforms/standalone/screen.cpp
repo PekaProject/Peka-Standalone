@@ -169,7 +169,15 @@ static constexpr SDL_Scancode keysByBank[][31] = {
      KEY(F19), KEY(F20), KEY(F21), KEY(F22), KEY(F23), KEY(F24)}
 };
 
-static int special(SDL_Scancode key, SDL_Keymod mod) {
+int keyIndex(SDL_Scancode key) {
+    if (key == KEY(UNKNOWN)) return -1;
+    for (int i = 0; i < 4; ++i)
+        for (int bit = 0; bit < 31; ++bit)
+            if (keysByBank[i][bit] == key) return i * 31 + bit;
+    return -1;
+}
+
+int keyCode(SDL_Scancode key, SDL_Keymod mod) {
     if ((mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) && key >= KEY(A) && key <= KEY(Z))
         return 1 + key - KEY(A);
     if (key == KEY(RETURN) || key == KEY(KP_ENTER)) return 13;
@@ -194,16 +202,15 @@ void Screen::key(const SDL_KeyboardEvent& e) {
         return;
     }
     int bank = -1, mask = 0;
-    if (!e.repeat) for (int i = 0; i < 4; ++i) {
-        for (int bit = 0; bit < 31; ++bit) {
-            if (keysByBank[i][bit] != e.scancode) continue;
-            bank = i;
-            if (e.down) keys[i] |= (1 << bit);
-            else keys[i] &= ~(1 << bit);
-            mask = keys[i];
-        }
+    int index = e.repeat ? -1 : keyIndex(e.scancode);
+    if (index >= 0) {
+        bank = index / 31;
+        int bit = 1 << (index % 31);
+        if (e.down) keys[bank] |= bit;
+        else keys[bank] &= ~bit;
+        mask = keys[bank];
     }
-    auto code = e.down ? special(e.scancode, e.mod) : 0;
+    auto code = e.down ? keyCode(e.scancode, e.mod) : 0;
     if (bank >= 0 || code) runtime.call("keyboard", 0, id, bank, mask, code);
 }
 #undef KEY

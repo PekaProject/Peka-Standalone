@@ -16,4 +16,6 @@ task dev
 
 Use `task dev -- --manager` to open Computers first. For a terminal session with temporary disk writes, run `task play -- "ver" "dir"`.
 
+Use the [developer tools](docs/DEVELOPER.md) to debug a D2 program, profile a frame or drive PekOS over standard input.
+
 [Controls and disks](docs/COMPUTERS.md) · [Building Peka](docs/BUILD.md) · [License](LICENSE)

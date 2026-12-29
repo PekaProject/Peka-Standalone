@@ -25,6 +25,6 @@ task media
 task dev -- --disk build/kernel.img
 ```
 
-`task check` runs a short installation and disk test in a temporary directory using SDL's dummy drivers. `task check -- --online` also checks signatures on Pages and installs Peka Dev in that directory.
+`task check` checks the installed debugger, verifies a saved PekOS session and runs an installation and disk test with SDL's dummy drivers. `task check -- --online` also checks signatures on Pages and installs Peka Dev in a temporary directory.
 
-For a separate text console, install LuaJIT 2.1 or set `LUAJIT` to its executable. Run `task play` for an interactive prompt or `task play -- --disk my-os.img` to start a custom text system. Add `--shift` to hold Shift at boot. Console disk writes last for one session.
+`task play` starts the built-in terminal with embedded LuaJIT. Use `task play -- --disk my-os.img` for a custom text system. Add `--shift` to hold Shift at boot. Disk writes last for one session. See [Developer Tools](DEVELOPER.md) for the debugger, compiler commands and automation.

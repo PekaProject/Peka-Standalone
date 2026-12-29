@@ -26,7 +26,7 @@ public:
     std::string ip;
     Computer(Runtime& runtime, int id, const fs::path& folder);
     ~Computer();
-    void boot(bool resume = true);
+    void boot(bool resume = true, std::string_view executor = {});
     void power();
     void paste(std::string_view input);
     void reset();

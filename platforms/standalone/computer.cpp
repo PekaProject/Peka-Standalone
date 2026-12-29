@@ -40,18 +40,19 @@ void Computer::screens() {
     else extra->apply(config);
 }
 
-void Computer::boot(bool resume) {
+void Computer::boot(bool resume, std::string_view executor) {
     if (started) return;
     auto& config = profile.config;
-    screens();
+    const bool headless = !executor.empty();
+    if (!headless) screens();
     auto L = runtime.begin("boot");
     push(L, id);
     lua_newtable(L);
     method<&Computer::frame>(L, "frame", *this);
     method<&Computer::cursor>(L, "cursor", *this);
     profile.connect(L);
-    network.connect(L);
-    audio.connect(L);
+    if (!headless) network.connect(L);
+    audio.connect(L, headless);
     lua_newtable(L);
     for (int i = 0; i < 2; ++i) {
         ports[i].connect(L);
@@ -66,10 +67,12 @@ void Computer::boot(bool resume) {
     }
     push(L, config.serial);
     push(L, config.bios);
-    push(L, config.network);
-    push(L, bool(extra));
+    push(L, headless ? 0 : config.network);
+    push(L, headless ? config.second : bool(extra));
     push(L, medium());
     if (resume && fs::exists(profile.snapshot())) push(L, readBytes(profile.snapshot(), 128 * MiB));
+    else lua_pushnil(L);
+    if (headless) push(L, executor);
     try {
         runtime.invoke(1);
         ip = argument(L, -1);

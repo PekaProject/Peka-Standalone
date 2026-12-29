@@ -91,5 +91,8 @@ public:
     fs::path snapshot() const { return path / "sleep.d2h"; }
     void pack(const fs::path& destination) const;
     void duplicate(const fs::path& folder, std::string name) const;
+    void checkpoint(const fs::path& folder, std::string_view state) const;
     static void unpack(const fs::path& archive, const fs::path& folder);
+private:
+    void copy(const fs::path& folder, const Settings& settings, std::string_view state) const;
 };

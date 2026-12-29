@@ -48,7 +48,7 @@ int Audio::play(lua_State* L) {
     voice.gain = float(lua_tonumber(L, 3));
     voice.pitch = float(lua_tonumber(L, 4));
     voice.stereo = lua_toboolean(L, 5);
-    if (!speaker) {
+    if (!speaker && !silent) {
         SDL_AudioSpec format{SDL_AUDIO_F32, 2, sampleRate};
         speaker.reset(SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format, mix, this));
         if (!speaker || !SDL_ResumeAudioStreamDevice(speaker.get())) {
@@ -174,7 +174,18 @@ void Audio::close() {
     voices.clear();
 }
 
-void Audio::connect(lua_State* L) {
+// A headless machine has no audio callback. Consume samples in guest time.
+int Audio::advance(lua_State* L) {
+    double dt = luaL_checknumber(L, 1);
+    for (auto& pair : voices) {
+        auto& v = pair.second;
+        if (!v.paused) v.position = std::min(double(v.length()), v.position + dt * v.rate * v.pitch);
+    }
+    return 0;
+}
+
+void Audio::connect(lua_State* L, bool headless) {
+    silent = headless;
     lua_newtable(L);
     method<&Audio::play>(L, "play", *this);
     method<&Audio::feed>(L, "feed", *this);
@@ -185,7 +196,10 @@ void Audio::connect(lua_State* L) {
     method<&Audio::resume>(L, "resume", *this);
     method<&Audio::gain>(L, "gain", *this);
     method<&Audio::pan>(L, "pan", *this);
-    method<&Audio::record>(L, "record", *this);
-    method<&Audio::fetch>(L, "fetch", *this);
+    if (silent) method<&Audio::advance>(L, "advance", *this);
+    else {
+        method<&Audio::record>(L, "record", *this);
+        method<&Audio::fetch>(L, "fetch", *this);
+    }
     lua_setfield(L, -2, "audio");
 }

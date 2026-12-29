@@ -1,6 +1,8 @@
 """Build the native player and its boot media."""
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -22,9 +24,36 @@ BUNDLE = "Peka.app" if MAC else "Peka"
 BINARY = "Contents/MacOS/Peka" if MAC else "Peka.exe" if WINDOWS else "Peka"
 
 
-def media():
+def media(symbols=False):
     firmware.build()
-    system.build(system.guest_compiler(), demo=True)
+    compile_guest = system.guest_compiler()
+    images = {"bios": firmware.BIOS}
+    folder = BUILD / "symbols"
+    if symbols:
+        folder.mkdir(exist_ok=True)
+
+    def compile_program(name, *files, **options):
+        if symbols:
+            path = folder / (name + ".lst")
+            options["flags"] = (*options.get("flags", ()), "--listing", path)
+            options["force"] = True
+        image = compile_guest(name, *files, **options)
+        images[name] = image
+        return image
+
+    system.build(compile_program, demo=True)
+    index = {}
+    for name, path in images.items():
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        index[digest] = name
+        if symbols and name != "bios":
+            # PekOS adds the app descriptor to the data section after d2cc.
+            listing = folder / (name + ".lst")
+            with listing.open("r+b") as stream:
+                if stream.read(14) != b"# D2IR sha256 ":
+                    raise ValueError(f"Unknown listing format: {listing}")
+                stream.write(digest.encode("ascii"))
+    (BUILD / "images.json").write_text(json.dumps(index, sort_keys=True), encoding="utf-8")
 
 
 def cmake(*args):
@@ -66,6 +95,8 @@ def build(test):
 
 
 def check(online):
+    cli = DIST / BUNDLE / ("Peka-cli.exe" if WINDOWS else BINARY)
+    subprocess.run([sys.executable, "-B", ROOT / "tests/developer.py", cli], check=True)
     name = "peka_check.exe" if WINDOWS else "peka_check"
     binary = NATIVE / name
     if not binary.exists():
@@ -99,7 +130,7 @@ def package():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["media", "build", "run", "check", "package"])
+    parser.add_argument("command", choices=["media", "symbols", "build", "run", "check", "package"])
     parser.add_argument("--reuse-media", action="store_true", help="Use boot media built for this revision")
     parser.add_argument("--online", action="store_true", help="Check PekOS and Dev on Pages")
     parser.add_argument("--check", action="store_true", help="Check the packaged application")
@@ -108,14 +139,16 @@ if __name__ == "__main__":
         parser.error(f"unexpected arguments: {launch}")
     test = args.command == "check" or args.check or args.online
     if not args.reuse_media:
-        media()
+        media(args.command == "symbols")
         if test or args.command == "media":
             firmware.kernel()
-    if args.command != "media":
+    if args.command not in ("media", "symbols"):
         exe = build(test)
         if test:
             check(args.online)
         if args.command == "run":
+            if WINDOWS and launch[:1] == ["shell"]:
+                exe = exe.with_name("Peka-cli.exe")
             raise SystemExit(subprocess.call([exe, *launch]))
         if args.command == "package":
             package()

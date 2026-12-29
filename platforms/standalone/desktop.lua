@@ -36,7 +36,7 @@ local function output(host,card)
         play=function(sample,gain,pitch) return audio.play(sample.rate,sample.data,gain,pitch,false) end,
         stream=card=="d2_fm" and stream or nil,pcm=stream,active=audio.active,stop=audio.stop,time=audio.time,
         pause=audio.pause,resume=audio.resume,update=audio.gain,volume=audio.gain,pan=audio.pan,
-        input={clock=seconds,request=function(ready) ready(audio.record()) end,
+        input=audio.record and {clock=seconds,request=function(ready) ready(audio.record()) end,
             info=function() return {sample_rate=48000,channels=1,bits_per_sample=16} end,
             fetch=audio.fetch}
     })
@@ -84,13 +84,13 @@ function display(id,second)
     m.shape,m.sprite=nil,nil
 end
 
-function boot(id,host,parts,serial,bios,network,second,medium,snapshot)
+function boot(id,host,parts,serial,bios,network,second,medium,snapshot,executor)
     if medium~="" then parts.medium=medium end
     local cfg=assert(hardware.configure(parts))
     local pc,pool=platform.boot(parts,{
         hdd=disk(host,0,cfg.hdd),secondary=disk(host,1,cfg.secondary),floppy=disk(host,2,cfg.disk),
         settings=bios,save=function(_,value) return host.saveBios(value) end,
-        clock=seconds,rtc=rtc,sound=output(host,cfg.audio),usb={count=2}
+        clock=seconds,rtc=rtc,sound=output(host,cfg.audio),usb={count=2},mode=executor
     })
     local m={pc=pc,pool=pool,host=host,frames={},network=network,
         credit=hardware.budget(cfg.speed,100000000/60)}
@@ -101,6 +101,7 @@ function boot(id,host,parts,serial,bios,network,second,medium,snapshot)
         pc:releaseKeys()
     end
     display(id,second)
+    if executor then return "" end
     local nic=lan:attach(pc,id,serial)
     nic.host=host
     connect()
@@ -230,8 +231,13 @@ end
 function stop(id)
     local m=machines[id]
     if not m then return end
-    m.pool:clear()
+    if m.dev then m.dev.monitor:close() end
+    if m.pool then m.pool:clear() else m.pc:disconnect() end
     machines[id]=nil
     connect()
     collectgarbage()
+end
+
+function developer(...)
+    return require("host.developer")(platform,machines,output,...)
 end

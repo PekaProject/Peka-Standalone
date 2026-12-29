@@ -4,6 +4,8 @@
 #include <array>
 
 struct Settings;
+int keyIndex(SDL_Scancode key);
+int keyCode(SDL_Scancode key, SDL_Keymod mod);
 
 class Screen {
     using Texture = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;

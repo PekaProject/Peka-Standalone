@@ -20,9 +20,11 @@ class Audio {
     std::mutex mutex;
     std::unordered_map<int, Voice> voices;
     int next = 0;
+    bool silent = false;
     Stream speaker{nullptr, SDL_DestroyAudioStream}, microphone{nullptr, SDL_DestroyAudioStream};
     static void SDLCALL mix(void*, SDL_AudioStream*, int, int);
     int play(lua_State*);
+    int advance(lua_State*);
     int feed(lua_State*);
     int active(lua_State*);
     int stop(lua_State*);
@@ -35,7 +37,7 @@ class Audio {
     int fetch(lua_State*);
 
 public:
-    void connect(lua_State*);
+    void connect(lua_State*, bool headless = false);
     void close();
     void listen(bool enabled);
     void pauseInput();
