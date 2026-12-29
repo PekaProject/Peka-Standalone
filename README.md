@@ -2,23 +2,18 @@
 
 <p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-Boot a [Peka Computer](https://github.com/PekaProject/Peka-Computer) in your terminal. Standalone starts [PekOS](https://github.com/PekaProject/PekOS) by default and can also boot a disk you made yourself.
+Run a [Peka Computer](https://github.com/PekaProject/Peka-Computer) in a window on macOS, Windows or Linux. The first boot takes you to the [PekOS](https://github.com/PekaProject/PekOS) desktop. Close the window and Peka saves your session.
+
+Press **Ctrl+Alt+M** (or **⌘1** on Mac) to open Computers. Start another machine, change its hardware or boot your own [D2B1 disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md). Computers running together share a local network.
+
+## From source
+
+Install the [build tools](docs/BUILD.md), then run
 
 ```sh
-task play
+task dev
 ```
 
-At `C:/>`, type `help`. You can also pass commands on the command line or point the BIOS at a [D2B1 disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md).
+Use `task dev -- --manager` to open Computers first. For a terminal session with temporary disk writes, run `task play -- "ver" "dir"`.
 
-```sh
-task play -- "ver" "dir"
-task play -- --disk my-os.img
-```
-
-**Disk writes last only for this session.** The original image stays intact. To hold Shift during boot, pass `--shift`.
-
-## Requirements
-
-Install Git, Python 3.10+, [Task](https://taskfile.dev/), LuaJIT 2.1 and the [D2 toolchain](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md). Task fetches the sources pinned in [peka.lock](peka.lock). Set `LUAJIT` if `luajit` isn't on your `PATH`.
-
-[Console](platforms/standalone/console.lua) · [Disk images](tools/standalone.py) · [License](LICENSE)
+[Controls and disks](docs/COMPUTERS.md) · [Building Peka](docs/BUILD.md) · [License](LICENSE)
