@@ -3,6 +3,8 @@
 /dist/
 /.task/
 *.img
+*.peka/
+*.d2h
 *.pek
 *.wad
 *.WAD

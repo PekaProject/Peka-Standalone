@@ -1,0 +1,138 @@
+cmake_minimum_required(VERSION 3.24)
+project(Peka VERSION 1.0.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 20)
+elseif(WIN32)
+    enable_language(RC)
+endif()
+
+include(FetchContent)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(SDL_SHARED OFF)
+set(SDL_STATIC ON)
+set(SDL_TEST_LIBRARY OFF)
+set(SDL_TESTS OFF)
+set(SDL_EXAMPLES OFF)
+set(SDL_INSTALL OFF)
+set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+set(JSON_Install OFF CACHE BOOL "" FORCE)
+set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+if(NOT APPLE)
+    if(MSVC)
+        set(OPENSSL_USE_STATIC_LIBS TRUE)
+        set(OPENSSL_MSVC_STATIC_RT TRUE)
+    endif()
+    find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto)
+    find_package(CURL REQUIRED)
+endif()
+
+FetchContent_Declare(SDL3
+    URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+    URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
+FetchContent_Declare(luajit
+    URL https://codeload.github.com/LuaJIT/LuaJIT/tar.gz/b82d612fe6d4d9901e63cb9fb9d7ddd201b03180
+    URL_HASH SHA256=f3d3ac2702e8fac5e7db30d8ac8092e5180113f769d6f5ae0ac88d1f79c2ae9e)
+FetchContent_Declare(imgui
+    URL https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.92.5
+    URL_HASH SHA256=0eb50fe9aeba1a51f96b5843c7f630a32ed2e9362d693c61b87e4fa870cf826d)
+FetchContent_Declare(json
+    URL https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.12.0
+    URL_HASH SHA256=4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187)
+FetchContent_Declare(miniz
+    URL https://codeload.github.com/richgel999/miniz/tar.gz/refs/tags/3.1.0
+    URL_HASH SHA256=09569fc19d060ac9f5999ba9356728c2494ebe6a24ac0eb0a6b6ae3d396cfea6)
+FetchContent_MakeAvailable(SDL3 luajit imgui json miniz)
+
+set(jit "${luajit_SOURCE_DIR}/src")
+if(MSVC)
+    set(jitlib "${jit}/lua51.lib")
+    set(jitbuild cmd /c msvcbuild.bat static)
+else()
+    find_program(MAKE_EXECUTABLE NAMES gmake make REQUIRED)
+    set(jitlib "${jit}/libluajit.a")
+    set(jitbuild "${MAKE_EXECUTABLE}" -j4 BUILDMODE=static libluajit.a)
+    if(APPLE)
+        list(PREPEND jitbuild "${CMAKE_COMMAND}" -E env MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
+    endif()
+endif()
+add_custom_command(OUTPUT "${jitlib}" COMMAND ${jitbuild} WORKING_DIRECTORY "${jit}" VERBATIM)
+add_custom_target(lua_runtime DEPENDS "${jitlib}")
+
+set(ui "${imgui_SOURCE_DIR}")
+add_library(controls STATIC
+    ${ui}/imgui.cpp ${ui}/imgui_draw.cpp ${ui}/imgui_tables.cpp ${ui}/imgui_widgets.cpp
+    ${ui}/backends/imgui_impl_sdl3.cpp ${ui}/backends/imgui_impl_sdlrenderer3.cpp
+    ${ui}/misc/cpp/imgui_stdlib.cpp)
+target_include_directories(controls PUBLIC "${ui}" "${ui}/backends")
+target_link_libraries(controls PUBLIC SDL3::SDL3-static)
+
+set(src platforms/standalone)
+add_library(computer STATIC ${src}/host.cpp ${src}/profile.cpp
+    ${src}/screen.cpp ${src}/audio.cpp ${src}/computer.cpp ${src}/folder.cpp ${src}/network.cpp)
+add_dependencies(computer lua_runtime)
+target_compile_features(computer PUBLIC cxx_std_20)
+target_compile_definitions(computer PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES NOMINMAX)
+target_include_directories(computer PUBLIC "${jit}" ${src})
+target_link_libraries(computer PUBLIC SDL3::SDL3-static nlohmann_json::nlohmann_json miniz
+    "${jitlib}" ${CMAKE_DL_LIBS})
+add_executable(Peka WIN32 MACOSX_BUNDLE ${src}/main.cpp ${src}/manager.cpp ${src}/app.cpp)
+target_compile_definitions(Peka PRIVATE PEKA_VERSION="${PROJECT_VERSION}")
+target_link_libraries(Peka PRIVATE computer controls)
+add_executable(peka_check EXCLUDE_FROM_ALL tests/desktop.cpp)
+target_link_libraries(peka_check PRIVATE computer)
+if(APPLE)
+    target_sources(Peka PRIVATE ${src}/mac.mm)
+    set_source_files_properties(${src}/mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(Peka PRIVATE "-framework Cocoa")
+    execute_process(COMMAND xcrun --find swiftc OUTPUT_VARIABLE swiftc OUTPUT_STRIP_TRAILING_WHITESPACE
+                    COMMAND_ERROR_IS_FATAL ANY)
+    get_filename_component(swift_bin "${swiftc}" DIRECTORY)
+    set(crypto "${CMAKE_CURRENT_BINARY_DIR}/mac_crypto.o")
+    add_custom_command(OUTPUT "${crypto}" COMMAND xcrun --sdk macosx swiftc -parse-as-library -O -emit-object
+        -target ${CMAKE_SYSTEM_PROCESSOR}-apple-macosx${CMAKE_OSX_DEPLOYMENT_TARGET}
+        "${CMAKE_CURRENT_SOURCE_DIR}/${src}/mac_crypto.swift" -o "${crypto}"
+        DEPENDS ${src}/mac_crypto.swift VERBATIM)
+    target_sources(computer PRIVATE "${crypto}")
+    target_link_directories(computer PUBLIC "${swift_bin}/../lib/swift/macosx")
+    target_link_libraries(computer PUBLIC "-lcurl" "-framework CryptoKit" "-framework Foundation")
+else()
+    target_link_libraries(computer PUBLIC CURL::libcurl OpenSSL::Crypto)
+endif()
+if(MSVC)
+    target_compile_options(computer PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:/utf-8;/W4>")
+else()
+    target_compile_options(computer PUBLIC -Wall -Wextra -Wpedantic)
+endif()
+if(APPLE)
+    set_target_properties(Peka PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/${src}/Info.plist.in")
+    set(resources Peka.app/Contents/Resources)
+    install(FILES ${src}/icons/Peka.icns DESTINATION ${resources})
+    install(FILES ${src}/icons/InfoPlist.strings DESTINATION ${resources}/ru.lproj)
+else()
+    set(resources Peka)
+    install(FILES ${src}/icons/Peka.png DESTINATION ${resources})
+    if(WIN32)
+        target_sources(Peka PRIVATE ${src}/icons/Peka.rc)
+        target_include_directories(Peka PRIVATE ${src}/icons)
+        foreach(dep IN ITEMS curl openssl zlib)
+            install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${dep}/copyright"
+                DESTINATION ${resources}/licenses RENAME ${dep}.txt)
+        endforeach()
+    endif()
+endif()
+install(TARGETS Peka BUNDLE DESTINATION . RUNTIME DESTINATION Peka)
+install(DIRECTORY core/vm computer/machine ${src}/host DESTINATION ${resources} FILES_MATCHING PATTERN "*.lua")
+install(FILES core/d2/memory.lua DESTINATION ${resources}/d2)
+install(FILES computer/fonts/unifont.bitmap DESTINATION ${resources}/fonts)
+install(FILES ${src}/desktop.lua computer/VERSION build/programs/bios.d2
+    build/pekos-hdd.img build/os-boot.img DESTINATION ${resources})
+install(DIRECTORY computer/licenses DESTINATION ${resources})
+install(FILES system/ASSETS.md DESTINATION ${resources}/licenses)
+install(FILES core/lua/COPYRIGHT DESTINATION ${resources}/licenses RENAME Lua.txt)
+install(FILES LICENSE "${luajit_SOURCE_DIR}/COPYRIGHT" DESTINATION ${resources}/licenses)
+install(FILES "${sdl3_SOURCE_DIR}/LICENSE.txt" DESTINATION ${resources}/licenses RENAME SDL.txt)
+install(FILES "${ui}/LICENSE.txt" DESTINATION ${resources}/licenses RENAME ImGui.txt)
+install(FILES "${miniz_SOURCE_DIR}/LICENSE" DESTINATION ${resources}/licenses RENAME miniz.txt)
+install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION ${resources}/licenses RENAME json.txt)

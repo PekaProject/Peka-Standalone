@@ -14,3 +14,23 @@ tasks:
     desc: Загрузить ПК и передать команды в терминал
     cmds:
       - '{{.PYTHON}} -B tools/peka.py tools/standalone.py {{.CLI_ARGS}}'
+  build:
+    desc: Собрать приложение в dist
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py build'
+  media:
+    desc: Собрать BIOS, диски PekOS и пример ядра D2B1
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py media'
+  check:
+    desc: Проверить запуск и устройства в отдельной папке
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py check {{.CLI_ARGS}}'
+  package:
+    desc: Упаковать приложение для текущей системы
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py package {{.CLI_ARGS}}'
+  dev:
+    desc: Запустить Peka в окне
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/desktop.py run {{.CLI_ARGS}}'

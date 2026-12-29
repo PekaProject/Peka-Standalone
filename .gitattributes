@@ -2,6 +2,8 @@
 *.d2 binary
 *.img binary
 *.png binary
+*.ico binary
+*.icns binary
 *.bitmap binary
 *.idx binary
 *.pwa binary
