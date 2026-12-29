@@ -1,6 +1,8 @@
 #define SDL_MAIN_HANDLED
 #include "developer.h"
 #include "host.h"
+#include <SDL3/SDL_main.h>
+#include <cstdio>
 #include <fcntl.h>
 #include <io.h>
 #include <vector>
