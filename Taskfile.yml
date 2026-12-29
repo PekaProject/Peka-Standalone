@@ -1,0 +1,16 @@
+version: '3'
+vars:
+  PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
+env:
+  PYTHONIOENCODING: utf-8
+  PYTHONDONTWRITEBYTECODE: '1'
+tasks:
+  default:
+    cmds: [task --list]
+  deps:
+    desc: Подключить исходники из peka.lock
+    cmds: ['{{.PYTHON}} -B tools/peka.py']
+  play:
+    desc: Загрузить ПК и передать команды в терминал
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/standalone.py {{.CLI_ARGS}}'

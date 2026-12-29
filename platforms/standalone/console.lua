@@ -1,7 +1,7 @@
 -- Консольный хост M1. При запуске монтируем диск с записью только в память
 local dir=arg[0]:match("^(.*[/\\])") or "./"
-local host=dofile(dir.."host.lua")
-local platform=dofile(dir.."peka.lua")
+local host=dofile(dir.."../../computer/host/host.lua")
+local platform=dofile(dir.."../../computer/host/peka.lua")
 local screen=require("machine.console")
 local sectors=262144
 local data=host.read(assert(arg[1],"Укажите путь к загрузочному образу"),sectors*512)

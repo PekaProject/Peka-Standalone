@@ -2,11 +2,6 @@
 /build/
 /dist/
 /.task/
-/platforms/minecraft/.gradle/
-/platforms/minecraft/.idea/
-/platforms/minecraft/run/
-/platforms/voxelcore/*/programs/
-/platforms/voxelcore/*/disks/
 *.img
 *.pek
 *.wad
@@ -16,7 +11,6 @@
 *.zip
 *.d2
 !/tests/fixtures/boot.d2
-
 
 .env
 .env.*
@@ -31,3 +25,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+/.import-*/
+/core/
+/computer/
+/system/
