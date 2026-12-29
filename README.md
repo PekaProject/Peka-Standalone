@@ -1,22 +1,24 @@
-# Peka Standalone
+<h1 align="center">Peka Standalone</h1>
 
-Консольная версия [компьютера M1](https://github.com/PekaProject/Computer). Запускает [PekOS](https://github.com/PekaProject/PekOS) или вашу систему с собственного диска. Изменения диска живут в памяти до выхода.
+<p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-## Запуск
-
-Установите Git, Python 3.10+, [Task](https://taskfile.dev/), LuaJIT 2.1 и инструменты сборки [D2](https://github.com/PekaProject/D2). В корне репозитория выполните
+Boot a [Peka Computer](https://github.com/PekaProject/Computer) in your terminal. Standalone starts [PekOS](https://github.com/PekaProject/PekOS) by default and can also boot a disk you made yourself.
 
 ```sh
 task play
 ```
 
-При первой сборке Task скачает исходники по ревизиям из [peka.lock](peka.lock). Приглашение `C:/>` означает, что загрузка закончилась. Введите `help` или передайте команды при запуске.
+At `C:/>`, type `help`. You can also pass commands on the command line or point the BIOS at a [D2B1 disk](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md).
 
 ```sh
 task play -- "ver" "dir"
 task play -- --disk my-os.img
 ```
 
-Для своего диска нужен загрузочный образ [D2B1](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md). Флаг `--shift` удерживает Shift во время загрузки. По умолчанию используется `luajit` из PATH, другой путь можно указать в `LUAJIT`.
+**Disk writes last only for this session.** The original image stays intact. To hold Shift during boot, pass `--shift`.
 
-[Консоль](platforms/standalone/console.lua) · [Сборка образа](tools/standalone.py) · [Лицензия](LICENSE)
+## Requirements
+
+Install Git, Python 3.10+, [Task](https://taskfile.dev/), LuaJIT 2.1 and the [D2 toolchain](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md). Task fetches the sources pinned in [peka.lock](peka.lock). Set `LUAJIT` if `luajit` isn't on your `PATH`.
+
+[Console](platforms/standalone/console.lua) · [Disk images](tools/standalone.py) · [License](LICENSE)

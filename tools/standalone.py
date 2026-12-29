@@ -1,4 +1,4 @@
-"""Загрузка Peka Computer без VoxelCore. Можно подставить диск собственной ОС."""
+"""Boot Peka Computer from PekOS or a custom disk image."""
 
 import argparse
 import os

@@ -1,4 +1,4 @@
--- Консольный хост M1. При запуске монтируем диск с записью только в память
+-- Mount the disk with an in-memory write layer.
 local dir=arg[0]:match("^(.*[/\\])") or "./"
 local host=dofile(dir.."../../computer/host/host.lua")
 local platform=dofile(dir.."../../computer/host/peka.lua")
@@ -16,7 +16,7 @@ if arg[first]=="--shift" then
     first=first+1
 end
 
--- Время гостя не зависит от того, сколько человек набирал строку
+-- Time spent typing a line must not advance the guest clock.
 local function run(line)
     if line then
         assert(#line<1024,"Длина строки превышает размер очереди")
@@ -76,7 +76,7 @@ local function session()
         if not line then break end
         local current=run(line)
         if not current then break end
-        -- При прокрутке экрана ищем видимый остаток предыдущего вывода
+        -- Find the visible tail of the previous output after scrolling.
         local prefix=previous
         while prefix~="" and current:sub(1,#prefix)~=prefix do
             local _,pos=prefix:find("\n",1,true)
@@ -84,7 +84,7 @@ local function session()
         end
         local fragment=current:sub(#prefix+1)
         if echo then
-            -- Терминал уже показал введённую строку. В конвейере её печатает сам ПК
+            -- A terminal already echoes the line. In a pipe the guest must echo it.
             local typed=fragment:match("^([^\n]*)\n")
             if typed and (typed==line or typed==" "..line) then fragment=fragment:sub(#typed+2) end
         elseif prefix=="" then
