@@ -3,9 +3,10 @@ package.loaders={package.loaders[1],function(name)
     local path=name:gsub("%.","/")..".lua"
     return assert(loadstring(resource(path),"@"..path))
 end}
-if jit.os=="OSX" and jit.arch=="arm64" then
-    jit.opt.start("sizemcode=2048","maxmcode=2048")
-end
+
+-- Grow in small areas except on Apple Silicon, where a second allocation can flush the cache.
+local area=jit.os=="OSX" and jit.arch=="arm64" and 8192 or 64
+jit.opt.start("sizemcode="..area,"maxmcode=8192","maxtrace=8000")
 
 local memory=require("d2.memory")
 local platform=require("machine.platform").new({
